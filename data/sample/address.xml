@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<addresses>
+    <address><city>Москва</city><street>Тверская</street><house>1</house><floors>5</floors></address>
+    <address><city>Москва</city><street>Невский</street><house>10</house><floors>1</floors></address>
+    <address><city>Москва</city><street>Ленина</street><house>2</house><floors>3</floors></address>
+    <address><city>Казань</city><street>Баумана</street><house>5</house><floors>2</floors></address>
+    <address><city>Казань</city><street>Пушкина</street><house>7</house><floors>4</floors></address>
+    <address><city>Москва</city><street>Тверская</street><house>1</house><floors>5</floors></address>
+</addresses>
