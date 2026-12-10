@@ -1,9 +1,11 @@
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
 import javax.xml.stream.XMLInputFactory;
@@ -17,12 +19,13 @@ import javax.xml.stream.XMLStreamReader;
 public final class XmlAddressReader implements AddressReader {
     @Override
     public void read(Path path, Consumer<Building> consumer) throws IOException {
+        Path inputPath = preparedCopyIfNeeded(path);
         XMLInputFactory factory = XMLInputFactory.newFactory();
         factory.setProperty(XMLInputFactory.SUPPORT_DTD, false);
         factory.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false);
         int recordNumber = 0;
         Map<String, String> currentAddress = null;
-        try (InputStream input = AddressReader.openInput(path)) {
+        try (InputStream input = AddressReader.openInput(inputPath)) {
             XMLStreamReader reader = factory.createXMLStreamReader(input);
             try {
                 while (reader.hasNext()) {
@@ -56,6 +59,33 @@ public final class XmlAddressReader implements AddressReader {
             throw new IOException("Не удалось прочитать XML: " + ex.getMessage(), ex);
         }
         if (recordNumber == 0) throw new IOException("В XML не найдены записи <address> или <item>.");
+    }
+
+    private static Path preparedCopyIfNeeded(Path path) throws IOException {
+        String fileName = path.getFileName().toString();
+        if (!fileName.toLowerCase(Locale.ROOT).endsWith(".xml")) return path;
+
+        Path preparedCopy = path.resolveSibling(fileName + ".gz");
+        if (!Files.isRegularFile(path) || !Files.isRegularFile(preparedCopy) || !containsNullByte(path)) {
+            return path;
+        }
+
+        System.out.println("Исходный XML повреждён; используется подготовленная копия "
+                + preparedCopy.getFileName() + ".");
+        return preparedCopy;
+    }
+
+    private static boolean containsNullByte(Path path) throws IOException {
+        byte[] buffer = new byte[64 * 1024];
+        try (InputStream input = Files.newInputStream(path)) {
+            int count;
+            while ((count = input.read(buffer)) != -1) {
+                for (int i = 0; i < count; i++) {
+                    if (buffer[i] == 0) return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static Building makeBuilding(Map<String, String> fields, String location) throws IOException {
